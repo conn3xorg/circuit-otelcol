@@ -33,9 +33,10 @@ locals {
   dir   = "/etc/${local.name}"
 
   # A host object's os and arch stand in for the facts of a host created
-  # in the same plan, which can't be read until it exists.
-  os     = { for name, h in var.hosts : name => try(h.os, data.conn3x_host.facts[name].os_id) }
-  ext    = { for name, o in local.os : name => contains(["debian", "ubuntu"], o) ? "deb" : "rpm" }
+  # in the same plan, which can't be read until it exists. Otherwise
+  # os_family, not os_id, picks the branch, so a Debian derivative such as
+  # Linux Mint takes Debian's.
+  ext    = { for name, h in var.hosts : name => try(contains(["debian", "ubuntu"], h.os), data.conn3x_host.facts[name].os_family == "debian") ? "deb" : "rpm" }
   goarch = { x86_64 = "amd64", aarch64 = "arm64", amd64 = "amd64", arm64 = "arm64" }
   arch   = { for name, h in var.hosts : name => local.goarch[try(h.arch, data.conn3x_host.facts[name].arch)] }
   pkg    = { for name, h in var.hosts : name => "${local.name}_${var.otelcol_version}_linux_${local.arch[name]}.${local.ext[name]}" }
