@@ -4,7 +4,7 @@ Applies circuit-otelcol to a throwaway Rocky Linux 10 container with systemd. Yo
 
 The example's config takes OTLP over HTTP on `127.0.0.1:4318` and writes what arrives to `/tmp/otelcol-out.json`, tagged with `DEPLOY_ENV` from the write-only environment file. It also serves the host's metrics for Prometheus on `127.0.0.1:8889`.
 
-Rootful Podman is simplest. On a Mac, use the Podman machine's root connection. On Linux, use `sudo podman`:
+The collector's systemd unit sandboxes it, which systemd can't set up in an ordinary container, so the container runs privileged. That's simplest with rootful Podman. On a Mac, use the Podman machine's root connection. On Linux, use `sudo podman`:
 
 ```sh
 export CONTAINER_CONNECTION=podman-machine-default-root   # macOS

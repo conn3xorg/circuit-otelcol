@@ -15,7 +15,10 @@ podman=${PODMAN:-podman}
 [ -f id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -C "$name" -f id_ed25519
 $podman build -q -f "$containerfile" -t "$name" "$(dirname "$containerfile")" >/dev/null
 $podman rm -f -v "$name" >/dev/null 2>&1 || true
-$podman run -d --name "$name" --systemd=always --cap-add DAC_OVERRIDE,AUDIT_WRITE \
+# From 0.167.0 the collector's unit sandboxes it (ProtectKernelTunables,
+# ProtectHostname and more), which systemd can't set up in a default
+# container, so this one runs privileged, as a host would allow.
+$podman run -d --name "$name" --systemd=always --privileged \
   -p "127.0.0.1:$port:22" "$name" >/dev/null
 $podman exec -i "$name" sh -c 'cat > /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys' < id_ed25519.pub
 $podman exec "$name" timeout 60 systemctl is-system-running --wait >/dev/null 2>&1 || true

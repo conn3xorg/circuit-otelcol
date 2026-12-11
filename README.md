@@ -127,7 +127,7 @@ Without `config` or `config_yaml`, the collector gets:
 Set `otelcol_version` and `checksums` together. Each package has a `.sha256` file beside it on the release:
 
 ```sh
-v=0.164.0
+v=0.167.0
 for f in otelcol-contrib_${v}_linux_{amd64,arm64}.{deb,rpm} otelcol_${v}_linux_{amd64,arm64}.{deb,rpm}; do
   echo "$f $(curl -sL https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v$v/$f.sha256)"
 done
@@ -135,7 +135,7 @@ done
 
 The new package installs over the old one, keeps the circuit's config, and the collector restarts. The config is validated again by the new version before the apply finishes. Collector releases sometimes rename or drop components, so read the release notes first. The old package file stays in `/var/cache/conn3x-otelcol` until you remove it.
 
-The default config uses component names from 0.164.0, such as `host_metrics` and `otlp_http`. To run an older release, pass a config of your own with the older names.
+The default config uses component names from 0.167.0, such as `host_metrics` and `otlp_http`. To run an older release, pass a config of your own with the older names.
 
 ## Inputs
 
@@ -148,8 +148,8 @@ The default config uses component names from 0.164.0, such as `host_metrics` and
 | `ssh_known_hosts_file` | string | `null` | known_hosts file to check host keys against. When null, `~/.ssh/known_hosts`. Not used for a host object with `host_key`. |
 | `ssh_become` | bool | `false` | Run commands as root through sudo. Set it when `ssh_user` isn't root. |
 | `distribution` | string | `"otelcol-contrib"` | `"otelcol-contrib"` or `"otelcol"`. |
-| `otelcol_version` | string | `"0.164.0"` | Collector release to install, without the leading `v`. |
-| `checksums` | map(string) | The 0.164.0 checksums | SHA-256 of each package, keyed `DISTRIBUTION_ARCH.EXT`, such as `otelcol-contrib_amd64.deb`. |
+| `otelcol_version` | string | `"0.167.0"` | Collector release to install, without the leading `v`. |
+| `checksums` | map(string) | The 0.167.0 checksums | SHA-256 of each package, keyed `DISTRIBUTION_ARCH.EXT`, such as `otelcol-contrib_amd64.deb`. |
 | `config` | any | `null` | The whole collector config as an HCL object, written as YAML. Replaces the default config. |
 | `config_yaml` | string | `null` | The whole collector config as a YAML string. Set this or `config`, not both. |
 | `otlp_endpoint` | string | `null` | Where the default config sends everything over OTLP. When null, it uses the debug exporter. |
@@ -170,7 +170,7 @@ The default config uses component names from 0.164.0, such as `host_metrics` and
 
 ## Requirements
 
-Requires Conn3x v0.36.0 or later, systemd on each host, and outbound HTTPS to github.com. Hosts must be x86_64 or arm64.
+Requires Conn3x v0.36.0 or later, systemd on each host, and outbound HTTPS to github.com. Hosts must be x86_64 or arm64. From 0.167.0 the collector's own systemd unit sandboxes it, with `ProtectKernelTunables`, `ProtectHostname` and similar settings. On a VM or a server that just works. In a container, systemd can't set that up unless the container is privileged, and the collector fails to start with `226/NAMESPACE`; [examples/local](examples/local) runs its container privileged for that reason.
 
 Coming from v0.3.0 or earlier, the first plan swaps the old `command` step for a `package` step: 2 to add, 2 to destroy. With the collector already at `otelcol_version`, the apply installs nothing and leaves `config.yaml` alone, but the collector restarts once, because the restart handler follows the new step. Every plan after that is clean.
 
@@ -178,7 +178,7 @@ Coming from v0.3.0 or earlier, the first plan swaps the old `command` step for a
 
 Rocky Linux 10, Fedora 45, Ubuntu 24.04 and Debian 13. CI applies [examples/local](examples/local) to each on amd64, checks that the second plan has no changes, posts a log over OTLP to `127.0.0.1:4318` and finds it in the file exporter's output with a value from `environment`, and reads `system_cpu_` metrics from the Prometheus exporter on `127.0.0.1:8889`.
 
-The example also passes `OTLP_TOKEN` in `environment`, standing in for an exporter's API key, and CI checks it reaches `conn3x.env` and nowhere in `terraform.tfstate`. CI then restarts the container and runs the same checks, with the plan still empty. On a fresh container it installs 0.163.2, then applies the circuit's own pin over it, and checks the second plan is empty, `otelcol-contrib --version` reports 0.164.0 and the checks pass.
+The example also passes `OTLP_TOKEN` in `environment`, standing in for an exporter's API key, and CI checks it reaches `conn3x.env` and nowhere in `terraform.tfstate`. CI then restarts the container and runs the same checks, with the plan still empty. On a fresh container it installs 0.163.2, then applies the circuit's own pin over it, and checks the second plan is empty, `otelcol-contrib --version` reports 0.167.0 and the checks pass.
 
 By hand, on arm64 Rocky Linux 10 and Fedora 45 containers, the default config ran with each `otlp_protocol` and with the core `otelcol` build, switching builds stopped the other one, a config that fails `validate` stopped the apply and left the live config alone, and a secret in `environment` stayed out of the state file.
 
