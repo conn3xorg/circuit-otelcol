@@ -170,7 +170,7 @@ The default config uses component names from 0.167.0, such as `host_metrics` and
 
 ## Requirements
 
-Requires Conn3x v0.36.0 or later, systemd on each host, and outbound HTTPS to github.com. Hosts must be x86_64 or arm64.
+Requires Conn3x v0.36.0 or later, systemd on each host, and outbound HTTPS to github.com. Hosts must be x86_64 or arm64. From 0.167.0 the collector's own systemd unit sandboxes it, with `ProtectKernelTunables`, `ProtectHostname` and similar settings. On a VM or a server that just works. In a container, systemd can't set that up unless the container is privileged, and the collector fails to start with `226/NAMESPACE`; [examples/local](examples/local) runs its container privileged for that reason.
 
 Coming from v0.3.0 or earlier, the first plan swaps the old `command` step for a `package` step: 2 to add, 2 to destroy. With the collector already at `otelcol_version`, the apply installs nothing and leaves `config.yaml` alone, but the collector restarts once, because the restart handler follows the new step. Every plan after that is clean.
 
